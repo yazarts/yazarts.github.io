@@ -122,7 +122,8 @@
   }
   const pinLater = () => { pinX(); requestAnimationFrame(pinX); [50, 150, 400, 800].forEach(ms => setTimeout(pinX, ms)); };
   // Nothing on the page is offered as a file to save. Taps, links, swipe and the viewer pinch still work.
-  const blockSave = (e) => { e.preventDefault(); };
+  const inField = (el) => el && el.closest && el.closest('input, textarea, select');
+  const blockSave = (e) => { if (!inField(e.target)) e.preventDefault(); };
   addEventListener('contextmenu', blockSave, true);
   addEventListener('dragstart', blockSave, true);
   addEventListener('selectstart', blockSave, true);
@@ -244,6 +245,20 @@
     patreon: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.2" y="4" width="3.2" height="16" rx=".6"/><circle cx="14.8" cy="9.2" r="4.6"/></svg>',
     x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
     email: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M4 7l8 6 8-6"/></svg>',
+    leave: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4.2"/></svg>',
+  };
+  const LEAVE_BIG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4.2"/></svg>';
+  const formReady = (c) => {
+    const f = c && c.contactForm;
+    if (!f || typeof f !== 'object' || f.show === false) return null;
+    const accessKey = String(f.accessKey || '').trim();
+    if (!accessKey) return null;
+    return {
+      accessKey,
+      title: String(f.title || '').trim() || 'Leave your contact',
+      intro: String(f.intro || '').trim() || 'Tell me your name and a way to reach you.',
+      button: String(f.buttonLabel || '').trim() || 'Send',
+    };
   };
   const iconFor = (label, url) => {
     const s = (label + ' ' + url).toLowerCase().replace(/[^a-z]/g, '');
@@ -301,13 +316,25 @@
       if (c.buttonLabel) $('#contactLabel').textContent = c.buttonLabel;
       if (c.contactText != null) $('#contactText').textContent = c.contactText;
       const items = shownContacts(c);
+      const form = formReady(c);
       const linkAttrs = (l) => l.external ? ' target="_blank" rel="noopener me"' : '';
+      const leaveBig = form ? `<li><button type="button" class="leave-open" data-leave aria-label="Leave your contact"><span class="ico">${LEAVE_BIG}</span><span class="s-name">Contact</span></button></li>` : '';
+      const leaveBar = form ? `<button type="button" class="leave-btn" data-leave aria-label="Leave your contact">${OUT.leave}</button>` : '';
       $('#socials').innerHTML = items.map(l => `<li class="${l.key === 'email' ? 'mail' : ''}"><a href="${esc(l.href)}"${linkAttrs(l)} aria-label="${esc(l.label + (l.external ? ' ' + handle(l.href) : ''))}" title="${esc(l.label)}">
-        <span class="ico">${iconFor(l.label, l.href)}</span><span class="s-name">${esc(l.label)}</span></a></li>`).join('');
-      const bar = items.map(l => `<a href="${esc(l.href)}"${l.external ? ' target="_blank" rel="noopener noreferrer"' : ''} aria-label="${esc(l.label)}">${outlineFor(l.key || l.label, l.href)}</a>`).join('');
+        <span class="ico">${iconFor(l.label, l.href)}</span><span class="s-name">${esc(l.label)}</span></a></li>`).join('') + leaveBig;
+      const bar = items.map(l => `<a href="${esc(l.href)}"${l.external ? ' target="_blank" rel="noopener noreferrer"' : ''} aria-label="${esc(l.label)}">${outlineFor(l.key || l.label, l.href)}</a>`).join('') + leaveBar;
       const navS = $('#navSocial'), menuS = $('#menuSocial');
       if (navS) { navS.innerHTML = bar; navS.hidden = !bar; }
       if (menuS) { menuS.innerHTML = bar; menuS.hidden = !bar; }
+      const leave = $('#leave');
+      if (leave) {
+        leave.dataset.key = form ? form.accessKey : '';
+        const title = $('#leaveTitle'), intro = $('#leaveIntro'), send = $('#leaveSend');
+        if (title) title.textContent = form ? form.title : 'Leave your contact';
+        if (intro) { intro.textContent = form ? form.intro : ''; intro.hidden = !intro.textContent; }
+        leave.dataset.label = form ? form.button : 'Send';
+        if (send && send.dataset.state !== 'sending') send.textContent = form ? form.button : 'Send';
+      }
       shieldArt(document);
       fitNav();
     }
@@ -321,6 +348,83 @@
     addEventListener('hashchange', fromHash); fromHash();
     document.querySelectorAll('a[href="#contact"]').forEach(a => a.addEventListener('click', () => toggle(true)));
     return { set, toggle };
+  })();
+
+  // ---------- leave your contact (hidden until a Web3Forms key is saved) ----------
+  const leaveUi = (() => {
+    const root = $('#leave'), form = $('#leaveForm'), note = $('#leaveNote'), send = $('#leaveSend');
+    if (!root || !form) return;
+    let last = null;
+    const field = (name) => String(form.elements[name]?.value || '').trim();
+    const mailOk = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+    function setNote(kind, text) {
+      note.hidden = !text;
+      note.textContent = text || '';
+      note.classList.toggle('bad', kind === 'bad');
+      note.classList.toggle('good', kind === 'good');
+    }
+    function open(from) {
+      if (!root.dataset.key) return;
+      last = from || document.activeElement;
+      if (send.dataset.state === 'sent') {
+        send.disabled = false; send.dataset.state = '';
+        send.textContent = root.dataset.label || 'Send';
+        setNote('', '');
+      }
+      root.hidden = false;
+      lockScroll(1);
+      requestAnimationFrame(() => root.classList.add('open'));
+      form.elements.name?.focus({ preventScroll: true });
+    }
+    function close() {
+      if (root.hidden) return;
+      root.classList.remove('open');
+      setTimeout(() => { root.hidden = true; lockScroll(-1); last?.focus?.({ preventScroll: true }); }, 280);
+    }
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest?.('[data-leave]');
+      if (b) { e.preventDefault(); open(b); }
+    });
+    $('#leaveBg')?.addEventListener('click', close);
+    $('#leaveX')?.addEventListener('click', close);
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && !root.hidden) { e.preventDefault(); close(); } });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (field('botcheck')) { setNote('good', "Thanks! I'll get back to you soon."); send.disabled = true; return; }
+      const name = field('name');
+      const email = field('email');
+      const phone = field('phone');
+      const socials = field('socials');
+      const message = field('message');
+      if (!name) { setNote('bad', 'Please add your name.'); form.elements.name.focus(); return; }
+      if (email && !mailOk(email)) { setNote('bad', 'That email does not look right.'); form.elements.email.focus(); return; }
+      if (!email && !phone && !socials) { setNote('bad', 'Add an email, a phone number, or a social link.'); form.elements.email.focus(); return; }
+      const key = root.dataset.key;
+      if (!key) return;
+      send.disabled = true; send.dataset.state = 'sending'; send.textContent = 'Sending…'; setNote('', '');
+      try {
+        const res = await fetch('https://api.web3forms.com/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            access_key: key,
+            subject: 'New contact from yazarts site',
+            from_name: 'yazarts site',
+            name, email, phone, socials, message,
+            botcheck: '',
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.success === false) throw new Error('fail');
+        setNote('good', "Thanks! I'll get back to you soon.");
+        send.dataset.state = 'sent';
+        send.textContent = 'Sent';
+        form.reset();
+      } catch {
+        send.disabled = false; send.dataset.state = ''; send.textContent = root.dataset.label || 'Send';
+        setNote('bad', 'Something went wrong. Please try again.');
+      }
+    });
   })();
 
   // ---------- portfolio: 2-row sideways band, each tile as wide as its real ratio ----------

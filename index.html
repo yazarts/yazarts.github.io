@@ -158,6 +158,23 @@
   </article>
 </div>
 
+<div class="leave" id="leave" role="dialog" aria-modal="true" aria-labelledby="leaveTitle" hidden>
+  <div class="leave-bg" id="leaveBg"></div>
+  <form class="leave-card" id="leaveForm" novalidate>
+    <button class="leave-x" type="button" id="leaveX" aria-label="Close">×</button>
+    <h2 id="leaveTitle">Leave your contact</h2>
+    <p id="leaveIntro">Tell me your name and a way to reach you.</p>
+    <label>Name<input name="name" type="text" autocomplete="name" maxlength="120"></label>
+    <label>Email<input name="email" type="email" autocomplete="email" maxlength="160" inputmode="email"></label>
+    <label>Phone <span>optional</span><input name="phone" type="tel" autocomplete="tel" maxlength="40"></label>
+    <label>Instagram / social links <span>optional</span><textarea name="socials" rows="2" maxlength="500" placeholder="One link or @name per line"></textarea></label>
+    <label>Message <span>optional</span><textarea name="message" rows="3" maxlength="2000"></textarea></label>
+    <input class="leave-bot" type="text" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <p class="leave-note" id="leaveNote" hidden></p>
+    <button class="leave-send" type="submit" id="leaveSend">Send</button>
+  </form>
+</div>
+
 <div class="lightbox" id="lb" role="dialog" aria-modal="true" aria-label="Artwork viewer" hidden>
   <div class="lb-bg" aria-hidden="true"></div>
   <div class="lb-tint" id="lbTint" aria-hidden="true"></div>

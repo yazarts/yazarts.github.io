@@ -28,5 +28,12 @@
   "patreon": {
     "show": false,
     "url": ""
+  },
+  "contactForm": {
+    "show": true,
+    "accessKey": "",
+    "title": "Leave your contact",
+    "intro": "Tell me your name and a way to reach you.",
+    "buttonLabel": "Send"
   }
 }

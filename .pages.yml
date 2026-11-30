@@ -269,6 +269,31 @@ content:
             label: Link
             description: Paste the page link. Leave empty to hide this icon, even when Show is on.
             type: string
+      - name: contactForm
+        label: Contact form
+        type: object
+        fields:
+          - name: show
+            label: Show
+            description: On shows the Leave your contact icon beside the other icons. Off hides it. It also stays hidden until an access key is saved.
+            type: boolean
+            default: true
+          - name: accessKey
+            label: Access key
+            description: Web3Forms access key. Leave this empty to hide the icon. This is not an email address.
+            type: string
+          - name: title
+            label: Popup title
+            description: Heading of the contact popup.
+            type: string
+          - name: intro
+            label: Intro text
+            description: Short line under the heading.
+            type: text
+          - name: buttonLabel
+            label: Button label
+            description: Text on the send button.
+            type: string
 
   - name: site
     label: Site settings

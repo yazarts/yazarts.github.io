@@ -30,11 +30,11 @@ button{font:inherit;color:inherit}
 .nav-inner{max-width:1200px;height:100%;margin:0 auto;padding:0 clamp(18px,4vw,40px);display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
 .nav-social,.menu-social{display:flex;align-items:center;gap:8px;min-width:0}
 .nav-social{margin-left:4px}
-.nav-social a,.menu-social a{width:34px;height:34px;border-radius:50%;border:1px solid rgba(236,228,216,.45);color:#ece4d8;display:grid;place-items:center;flex:none;background:transparent;transition:box-shadow .3s var(--ease),border-color .3s,background .3s}
-.nav-social a:hover,.menu-social a:hover,.nav-social a:focus-visible,.menu-social a:focus-visible{border-color:#d2ab7c;box-shadow:0 0 0 4px rgba(210,171,124,.28);background:rgba(210,171,124,.08)}
+.nav-social a,.menu-social a,.nav-social .leave-btn,.menu-social .leave-btn{width:34px;height:34px;border-radius:50%;border:1px solid rgba(236,228,216,.45);color:#ece4d8;display:grid;place-items:center;flex:none;background:transparent;padding:0;font:inherit;cursor:pointer;transition:box-shadow .3s var(--ease),border-color .3s,background .3s}
+.nav-social a:hover,.menu-social a:hover,.nav-social .leave-btn:hover,.menu-social .leave-btn:hover,.nav-social a:focus-visible,.menu-social a:focus-visible,.nav-social .leave-btn:focus-visible,.menu-social .leave-btn:focus-visible{border-color:#d2ab7c;box-shadow:0 0 0 4px rgba(210,171,124,.28);background:rgba(210,171,124,.08)}
 .nav-social svg,.menu-social svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .menu-social{display:none}
-.nav.nav-compact .nav-social a{width:28px;height:28px}
+.nav.nav-compact .nav-social a,.nav.nav-compact .nav-social .leave-btn{width:28px;height:28px}
 .nav.nav-compact .nav-social svg{width:14px;height:14px}
 .nav.nav-compact nav a{font-size:1.25rem}
 .nav.icons-in-menu .nav-social{display:none}
@@ -134,6 +134,7 @@ html.js body.loaded .hero-text>:nth-child(1){transition-delay:.04s}.html.js body
   box-shadow:0 1px 0 rgba(255,255,255,.03) inset,0 8px 24px -16px rgba(0,0,0,.7);transition:box-shadow .28s var(--ease),transform .28s var(--ease);-webkit-tap-highlight-color:transparent}
 .tile:active{transform:translateY(-2px);box-shadow:0 0 0 1px rgba(156,195,230,.6),0 16px 32px -12px rgba(111,156,196,.85)}
 html,body,a,button,img,svg,video,audio,canvas,picture{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.leave-card input,.leave-card textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;font-size:16px}
 img,svg,video,audio,canvas,picture{-webkit-user-drag:none;pointer-events:none}
 .tile::after,.stack .card::after,.bio-photo::after,.lb-frame::after,.brand::after,.nav-social a::after,.menu-social a::after,.socials .ico::after{content:"";position:absolute;inset:0;z-index:3;background:transparent;-webkit-touch-callout:none}
 .brand,.nav-social a,.menu-social a,.socials .ico{position:relative}
@@ -260,13 +261,13 @@ html.js .pf-track.settled .brick{transition:none}
 .contact-inner{overflow:hidden;min-height:0}
 .contact-text{font-family:var(--head);font-weight:600;color:var(--soft);margin-top:20px}
 .socials{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:12px 16px;padding:14px 4px 6px}
-.socials a{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:72px;color:var(--soft);transition:color .3s var(--ease)}
+.socials a,.socials .leave-open{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:72px;color:var(--soft);background:none;border:0;padding:0;font:inherit;cursor:pointer;transition:color .3s var(--ease)}
 .socials .ico{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:rgba(111,156,196,.14);color:#a9c8e3;border:1px solid rgba(156,195,230,.2);
   transition:background .35s var(--ease),color .35s var(--ease),transform .35s var(--ease)}
 .socials li:nth-child(even) .ico{background:rgba(168,117,74,.16);color:var(--caramel);border-color:rgba(210,171,124,.22)}
 .socials .ico svg{width:24px;height:24px}
 .socials .s-name{font-family:var(--head);font-weight:600;font-size:.82rem;letter-spacing:.02em}
-.socials a:hover{color:var(--ink)}.socials a:hover .ico{background:var(--caramel);color:var(--bg);transform:translateY(-3px)}
+.socials a:hover,.socials .leave-open:hover,.socials .leave-open:focus-visible{color:var(--ink)}.socials a:hover .ico,.socials .leave-open:hover .ico,.socials .leave-open:focus-visible .ico{background:var(--caramel);color:var(--bg);transform:translateY(-3px)}
 .contact.open .socials li{animation:popIn .5s var(--ease) both}
 .contact.open .socials li:nth-child(2){animation-delay:.06s}.contact.open .socials li:nth-child(3){animation-delay:.12s}.contact.open .socials li:nth-child(4){animation-delay:.18s}.contact.open .socials li:nth-child(5){animation-delay:.24s}
 @keyframes popIn{from{opacity:0;transform:translateY(10px) scale(.94)}to{opacity:1;transform:none}}
@@ -301,6 +302,34 @@ html.js .pf-track.settled .brick{transition:none}
 .bio.open .bio-text.in{opacity:1}
 .bio-text p+p{margin-top:.9em}
 .bio-close{top:14px;right:14px}
+
+/* ---------- leave your contact ---------- */
+.leave{position:fixed;inset:0;z-index:96;display:grid;place-items:center;padding:18px;overflow:hidden;overscroll-behavior:contain;max-width:100%}
+.leave-bg{position:absolute;inset:0;background:rgba(5,8,13,.72);opacity:0;transition:opacity .35s var(--ease)}
+@supports (backdrop-filter:blur(1px)){.leave-bg{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}}
+.leave-card{position:relative;width:min(440px,100%);max-height:min(92svh,760px);overflow-x:hidden;overflow-y:auto;margin:0;
+  padding:28px 22px 22px;border-radius:24px;border:1px solid var(--line);
+  background:linear-gradient(165deg,#16243a,#101a2a 72%);box-shadow:0 40px 100px -40px rgba(0,0,0,.95);
+  font-family:var(--head);color:var(--ink);text-align:left;
+  opacity:0;transform:translateY(16px) scale(.97);transition:opacity .35s var(--ease),transform .4s cubic-bezier(.2,.75,.2,1)}
+.leave.open .leave-bg{opacity:1}
+.leave.open .leave-card{opacity:1;transform:none}
+.leave-x{position:absolute;top:10px;right:12px;width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:#cfe0ee;font-family:var(--head);font-size:1.7rem;line-height:1;cursor:pointer}
+.leave-x:hover,.leave-x:focus-visible{color:var(--caramel)}
+.leave-card h2{font-family:var(--head);font-weight:700;font-size:clamp(1.7rem,4vw,2.2rem);line-height:1.1;color:#cfe0ee;margin:0 36px 8px 0}
+.leave-card p{font-family:var(--head);color:var(--soft);font-size:1.15rem;line-height:1.35;margin:0 0 14px}
+.leave-card label{display:flex;flex-direction:column;gap:4px;margin:0 0 12px;font-family:var(--head);font-size:1.15rem;color:#d7ebf8}
+.leave-card label span{color:var(--caramel);font-size:1rem}
+.leave-card input,.leave-card textarea{width:100%;max-width:100%;font-family:var(--body);font-size:16px;line-height:1.4;color:var(--ink);background:#0c1420;border:1px solid rgba(156,195,230,.28);border-radius:12px;padding:10px 12px;outline:none}
+.leave-card textarea{resize:vertical;min-height:64px}
+.leave-card input:focus,.leave-card textarea:focus{border-color:var(--caramel);box-shadow:0 0 0 3px rgba(210,171,124,.22)}
+.leave-bot{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none}
+.leave-note{min-height:0;margin:0 0 10px;font-size:1.15rem}
+.leave-note.bad{color:#e7b0a0}
+.leave-note.good{color:#c9e3c2}
+.leave-send{display:inline-flex;align-items:center;justify-content:center;min-width:120px;font-family:var(--head);font-weight:700;font-size:1.25rem;color:#0c1420;background:var(--caramel);border:0;border-radius:99px;padding:.55rem 1.4rem;cursor:pointer}
+.leave-send:disabled{opacity:.65;cursor:default}
+.leave-send:hover:not(:disabled),.leave-send:focus-visible:not(:disabled){background:#e3cfb4}
 
 /* ---------- scroll fade: visible unless JS opts in, then a short rise. No blur. ---------- */
 .fade{opacity:1;transform:none}
@@ -522,7 +551,7 @@ html.intro-on,html.intro-on body{overflow:hidden}
   .brand-logo{height:40px}
   .brand-wrap{gap:8px}
   .nav-social{gap:5px;margin-left:0}
-  .nav-social a{width:28px;height:28px}
+  .nav-social a,.nav-social .leave-btn{width:28px;height:28px}
   .nav-social svg{width:14px;height:14px}
   .nav nav{gap:14px}
   .nav nav a{font-size:1.35rem}
