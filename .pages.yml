@@ -275,12 +275,12 @@ content:
         fields:
           - name: show
             label: Show
-            description: On shows the Leave your contact icon beside the other icons. Off hides it. It also stays hidden until an access key is saved.
+            description: On shows the Leave your contact icon beside the other icons. Off hides it. It also stays hidden until a form id is saved.
             type: boolean
             default: true
-          - name: accessKey
-            label: Access key
-            description: Web3Forms access key. Leave this empty to hide the icon. This is not an email address.
+          - name: formId
+            label: Form ID
+            description: The FormSubmit form id, the random alias from the activation email. Leave this empty to hide the icon. Do not paste an email address.
             type: string
           - name: title
             label: Popup title

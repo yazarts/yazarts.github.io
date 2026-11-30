@@ -251,10 +251,10 @@
   const formReady = (c) => {
     const f = c && c.contactForm;
     if (!f || typeof f !== 'object' || f.show === false) return null;
-    const accessKey = String(f.accessKey || '').trim();
-    if (!accessKey) return null;
+    const formId = String(f.formId || '').trim();
+    if (!formId || formId.includes('@')) return null;
     return {
-      accessKey,
+      formId,
       title: String(f.title || '').trim() || 'Leave your contact',
       intro: String(f.intro || '').trim() || 'Tell me your name and a way to reach you.',
       button: String(f.buttonLabel || '').trim() || 'Send',
@@ -328,7 +328,7 @@
       if (menuS) { menuS.innerHTML = bar; menuS.hidden = !bar; }
       const leave = $('#leave');
       if (leave) {
-        leave.dataset.key = form ? form.accessKey : '';
+        leave.dataset.form = form ? form.formId : '';
         const title = $('#leaveTitle'), intro = $('#leaveIntro'), send = $('#leaveSend');
         if (title) title.textContent = form ? form.title : 'Leave your contact';
         if (intro) { intro.textContent = form ? form.intro : ''; intro.hidden = !intro.textContent; }
@@ -350,7 +350,7 @@
     return { set, toggle };
   })();
 
-  // ---------- leave your contact (hidden until a Web3Forms key is saved) ----------
+  // ---------- leave your contact (hidden until a FormSubmit form id is saved) ----------
   const leaveUi = (() => {
     const root = $('#leave'), form = $('#leaveForm'), note = $('#leaveNote'), send = $('#leaveSend');
     if (!root || !form) return;
@@ -364,7 +364,7 @@
       note.classList.toggle('good', kind === 'good');
     }
     function open(from) {
-      if (!root.dataset.key) return;
+      if (!root.dataset.form) return;
       last = from || document.activeElement;
       if (send.dataset.state === 'sent') {
         send.disabled = false; send.dataset.state = '';
@@ -390,7 +390,7 @@
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && !root.hidden) { e.preventDefault(); close(); } });
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (field('botcheck')) { setNote('good', "Thanks! I'll get back to you soon."); send.disabled = true; return; }
+      if (field('_honey')) { setNote('good', "Thanks! I'll get back to you soon."); send.disabled = true; return; }
       const name = field('name');
       const email = field('email');
       const phone = field('phone');
@@ -399,23 +399,23 @@
       if (!name) { setNote('bad', 'Please add your name.'); form.elements.name.focus(); return; }
       if (email && !mailOk(email)) { setNote('bad', 'That email does not look right.'); form.elements.email.focus(); return; }
       if (!email && !phone && !socials) { setNote('bad', 'Add an email, a phone number, or a social link.'); form.elements.email.focus(); return; }
-      const key = root.dataset.key;
-      if (!key) return;
+      const formId = root.dataset.form;
+      if (!formId || formId.includes('@')) return;
       send.disabled = true; send.dataset.state = 'sending'; send.textContent = 'Sending…'; setNote('', '');
       try {
-        const res = await fetch('https://api.web3forms.com/submit', {
+        const res = await fetch('https://formsubmit.co/ajax/' + encodeURIComponent(formId), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify({
-            access_key: key,
-            subject: 'New contact from yazarts site',
-            from_name: 'yazarts site',
             name, email, phone, socials, message,
-            botcheck: '',
+            _subject: 'New contact from yazarts site',
+            _template: 'table',
+            _captcha: 'false',
+            _honey: '',
           }),
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok || data.success === false) throw new Error('fail');
+        if (!res.ok || data.success === false || data.success === 'false') throw new Error('fail');
         setNote('good', "Thanks! I'll get back to you soon.");
         send.dataset.state = 'sent';
         send.textContent = 'Sent';
