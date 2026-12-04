@@ -1080,22 +1080,21 @@
     function armLeave(el) {
       if (leaveStop) leaveStop(false);
       let done = false;
-      const open = el.querySelector('.tier-open') || el;
       const finish = (apply) => {
         if (done) return;
         done = true;
-        open.removeEventListener('transitionend', onEnd);
+        el.removeEventListener('transitionend', onEnd);
         clearTimeout(timer);
         if (leaveStop === finish) leaveStop = null;
-        if (apply && el.classList.contains('leave') && !el.classList.contains('on')) el.classList.remove('leave', 'back');
+        if (apply && el.classList.contains('out') && !el.classList.contains('on')) el.classList.remove('out', 'back');
       };
       const onEnd = (e) => {
-        if (e.target !== open) return;
+        if (e.target !== el) return;
         if (e.propertyName !== 'opacity' && e.propertyName !== 'transform') return;
         finish(true);
       };
-      open.addEventListener('transitionend', onEnd);
-      const timer = setTimeout(() => finish(true), 450);
+      el.addEventListener('transitionend', onEnd);
+      const timer = setTimeout(() => finish(true), 500);
       leaveStop = finish;
     }
     const decodeSoon = (imgs, ms) => {
@@ -1106,30 +1105,34 @@
       const imgs = [...stage.querySelectorAll('.stack img')];
       decodeSoon(imgs, 800).then(() => { if (stage.isConnected) lockHeight(true); });
     }
-    // Floor the stage at the tallest slide. Address-bar resize does not change the width, so it does not remeasure.
+    // Floor the stage at the tallest slide. Measured on a clone so the visible slides are never restyled.
+    // Address-bar resize does not change the width, so it does not remeasure.
     function lockHeight(force) {
       const w = Math.round(stage.getBoundingClientRect().width);
       if (!w || (!force && w === lockedW)) return;
-      lockedW = w;
-      const els = [...stage.children];
+      const els = [...stage.querySelectorAll(':scope > .tier')];
       if (!els.length) return;
-      stage.style.minHeight = '0px';
-      els.forEach(el => {
-        el.style.position = 'relative';
-        el.style.visibility = 'hidden';
-        el.style.height = 'auto';
-        el.style.gridArea = 'auto';
-      });
+      lockedW = w;
+      const probe = document.createElement('div');
+      probe.setAttribute('aria-hidden', 'true');
+      probe.style.cssText = 'position:absolute;left:-10000px;top:0;width:' + w + 'px;visibility:hidden;pointer-events:none;';
+      document.body.appendChild(probe);
       let max = 0;
-      els.forEach(el => { max = Math.max(max, el.offsetHeight); });
-      els.forEach(el => { el.style.position = ''; el.style.visibility = ''; el.style.height = ''; el.style.gridArea = ''; });
-      stage.style.minHeight = Math.ceil(max) + 'px';
+      els.forEach(el => {
+        const clone = el.cloneNode(true);
+        clone.className = el.className.replace(/\b(on|out|back)\b/g, '').trim() + ' on';
+        clone.style.cssText = 'position:relative;visibility:hidden;height:auto;width:100%;transform:none;opacity:1;';
+        probe.appendChild(clone);
+        max = Math.max(max, clone.offsetHeight);
+      });
+      probe.remove();
+      if (max) stage.style.minHeight = Math.ceil(max) + 'px';
     }
     function show(k, dir = 1, first = false, instant = false) {
       if (!list.length) return; k = ((k % list.length) + list.length) % list.length;
       const els = [...stage.children], prev = els[cur], next = els[k];
       if (!next) return;
-      if (!first && k === cur && next.classList.contains('on') && !next.classList.contains('leave')) return;
+      if (!first && k === cur && next.classList.contains('on') && !next.classList.contains('out')) return;
       if (queued === k) return;
       const token = ++showGen;
       queued = k;
@@ -1139,21 +1142,19 @@
         queued = -1;
         if (leaveStop) leaveStop(false);
         els.forEach(el => {
-          if (el !== next) el.classList.remove('on');
-          if (el !== prev || prev === next) el.classList.remove('leave', 'back');
+          if (el !== prev && el !== next) el.classList.remove('on', 'out', 'back');
         });
         if (prev && prev !== next) {
+          prev.classList.add('out');
           prev.classList.remove('on');
-          prev.classList.add('leave');
           prev.classList.toggle('back', dir < 0);
           prev.setAttribute('aria-hidden', 'true');
-          if (instant) prev.classList.remove('leave', 'back');
+          if (instant) prev.classList.remove('out', 'back');
           else armLeave(prev);
         }
-        next.classList.remove('leave');
+        next.classList.remove('out');
         next.classList.toggle('back', dir < 0);
         if (instant) { stage.classList.add('instant'); requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('instant'))); }
-        void next.offsetWidth;
         next.classList.add('on');
         next.setAttribute('aria-hidden', 'false');
         cur = k; elapsed = 0;

@@ -133,7 +133,8 @@
       if (!r.width || !r.height) return;
       const nx = (x - r.left) / r.width - 0.5;
       const ny = (y - r.top) / r.height - 0.5;
-      stack.style.transform = 'rotateY(' + (nx * 12) + 'deg) rotateX(' + (-ny * 10) + 'deg)';
+      const fan = stack.classList.contains('multi') ? 'scale(.9) ' : '';
+      stack.style.transform = fan + 'rotateY(' + (nx * 12) + 'deg) rotateX(' + (-ny * 10) + 'deg)';
     };
     stage.addEventListener('pointermove', (e) => {
       const stack = e.target.closest('.stack');
