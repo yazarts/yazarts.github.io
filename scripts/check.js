@@ -398,7 +398,7 @@ const smooth = (p) => p.evaluate(() => new Promise(res => {
         await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error(icon.src)); img.src = icon.src; });
         sizes[icon.src] = [img.naturalWidth, img.naturalHeight];
       }
-      return { manifest, names, urls, sizes, installHidden: document.querySelector('#installBtn').hidden, apple: !!document.querySelector('link[rel="apple-touch-icon"]') };
+      return { manifest, names, urls, sizes, installGone: !document.querySelector('#installBtn') && !document.querySelector('#installModal'), apple: !!document.querySelector('link[rel="apple-touch-icon"]') };
     });
     ok(info.manifest.name === 'yazarts' && info.manifest.short_name === 'yazarts' && info.manifest.display === 'standalone' && info.manifest.start_url === './' && info.apple, '[pwa] manifest is yazarts, standalone, with an Apple touch icon');
     const want = { 'assets/icons/icon-192.png': 192, 'assets/icons/icon-512.png': 512, 'assets/icons/icon-maskable-192.png': 192, 'assets/icons/icon-maskable-512.png': 512 };
@@ -411,10 +411,7 @@ const smooth = (p) => p.evaluate(() => new Promise(res => {
       return caches.keys();
     });
     ok(!purged.includes('yazarts-shell-old') && purged.every(n => /^yazarts-(shell|content)-2$/.test(n)), '[pwa] an older cache version is removed (' + purged.join(', ') + ')');
-    ok(!info.installHidden, '[pwa] Install button is available without a browser prompt');
-    await p.click('#installBtn'); await p.waitForTimeout(100);
-    ok(await p.$eval('#installModal', m => !m.hidden && /Install yazarts/.test(m.innerText)), '[pwa] desktop without a native prompt opens the steps');
-    await p.click('#installClose');
+    ok(info.installGone, '[pwa] the site has no Install button or modal');
     await c.setOffline(true);
     await p.goto(BASE + 'not-a-real-page', { waitUntil: 'domcontentloaded' }).catch(() => {});
     const off = await p.evaluate(() => document.body.innerText);
@@ -429,10 +426,8 @@ const smooth = (p) => p.evaluate(() => new Promise(res => {
     const p = await c.newPage();
     await p.goto(BASE, { waitUntil: 'load' }); await p.waitForTimeout(500);
     await go(p, 'footer', 'end'); await p.waitForTimeout(200);
-    await p.click('#installBtn'); await p.waitForTimeout(150);
-    const inst = await p.evaluate(() => ({ open: !document.querySelector('#installModal').hidden, text: document.querySelector('#installSteps').textContent, footer: document.body.innerText }));
-    ok(inst.open && /Share/.test(inst.text) && /Add to Home Screen/.test(inst.text) && !/Safari cannot install/.test(inst.footer), `[${tag}] Install opens Add to Home Screen steps`);
-    await shot(p, `r7-install-${tag}.png`);
+    const inst = await p.evaluate(() => !document.querySelector('#installBtn') && !document.querySelector('#installModal'));
+    ok(inst, `[${tag}] footer has no Install button`);
     await c.close();
   }
   await b.close(); console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);

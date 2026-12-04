@@ -1206,37 +1206,6 @@
     return { render, show, get cur() { return cur; } };
   })();
 
-  // Install: use the browser prompt where it exists. Everywhere else, a short modal with the real steps.
-  const installBtn = $('#installBtn'), installModal = $('#installModal'), installSteps = $('#installSteps');
-  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  const installHelp = () => {
-    const ua = navigator.userAgent;
-    const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    if (ios) return 'Tap the Share button, then Add to Home Screen, then Add.';
-    if (/Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|Edg|OPR|Firefox/.test(ua)) return 'In the menu bar, choose File, then Add to Dock.';
-    if (/Firefox/.test(ua)) return 'Open the browser menu and choose Install if it is listed.';
-    return 'Open the browser menu and choose Install app, or use the install icon in the address bar.';
-  };
-  const closeInstall = () => { if (installModal) installModal.hidden = true; };
-  const touchDevice = navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches;
-  if (installBtn && !standalone && touchDevice) {
-    installBtn.hidden = false;
-    let deferred = null;
-    addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; });
-    installBtn.addEventListener('click', async () => {
-      if (deferred && typeof deferred.prompt === 'function') {
-        deferred.prompt();
-        try { await deferred.userChoice; } catch { }
-        deferred = null; installBtn.hidden = true; return;
-      }
-      if (installSteps) installSteps.textContent = installHelp();
-      if (installModal) { installModal.hidden = false; $('#installClose')?.focus(); }
-    });
-    addEventListener('appinstalled', () => { installBtn.hidden = true; closeInstall(); });
-    $('#installClose')?.addEventListener('click', closeInstall);
-    $('#installBg')?.addEventListener('click', closeInstall);
-    addEventListener('keydown', e => { if (e.key === 'Escape' && installModal && !installModal.hidden) closeInstall(); });
-  }
   const noAiBtn = $('#noAiBtn'), noAiPop = $('#noAiPop');
   const closeNoAi = () => {
     if (!noAiPop || noAiPop.hidden) return;
