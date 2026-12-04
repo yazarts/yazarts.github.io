@@ -205,9 +205,10 @@ html.js .pf-track.settled .brick{transition:none}
 .quote figcaption::before{content:"\2014\00a0"}
 .comm-what{font-family:var(--head);font-weight:600;color:var(--mute);margin-top:14px;letter-spacing:.03em}
 .tiers{position:relative;border-radius:22px;background:linear-gradient(160deg,rgba(21,34,52,.75),rgba(17,27,42,.5));border:1px solid var(--line);padding:clamp(18px,3vw,36px);overflow:hidden}
-.tiers-stage{display:grid;touch-action:pan-y}
+.tiers-stage{position:relative;display:grid;touch-action:pan-y}
 .tier{grid-area:1/1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,56px);align-items:center;visibility:hidden;pointer-events:none}
-.tier.on,.tier.leave{visibility:visible}.tier.on{pointer-events:auto}
+.tier.on,.tier.leave{visibility:visible}.tier.on{position:relative;z-index:2;align-self:start;pointer-events:auto}
+.tier.leave{position:absolute;left:0;top:0;width:100%;height:auto;z-index:1;pointer-events:none}
 .tier.no-photos{grid-template-columns:minmax(0,1fr)}
 .tier.no-photos .tier-media{display:none}
 .tier-media{height:clamp(300px,min(44vw,62vh),480px);display:flex;align-items:stretch;justify-content:center;overflow:clip;min-width:0}
