@@ -125,7 +125,8 @@
   }
 
   const stage = $('#tiersStage');
-  if (stage) {
+  const tiltOk = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  if (stage && tiltOk) {
     const reset = (stack) => { if (stack) stack.style.transform = ''; };
     const tilt = (stack, x, y) => {
       const r = stack.getBoundingClientRect();

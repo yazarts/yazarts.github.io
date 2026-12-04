@@ -1035,14 +1035,14 @@
     let list = [], cur = 0, elapsed = 0, last = 0, raf = 0, hover = false, focus = false, touchHold = 0, hidden = document.hidden;
     const letters = (t) => String(t || '').split(/(\s+)/).map(w => /^\s+$/.test(w) ? ' ' :
       `<span class="w">${[...w].map(c => `<span class="ch">${esc(c)}</span>`).join('')}</span>`).join('');
-    const stackButton = (imgs, name, eager) => {
-      const n = Math.min(imgs.length, 3), load = eager ? 'eager' : 'lazy';
+    const stackButton = (imgs, name) => {
+      const n = Math.min(imgs.length, 3);
       const cards = imgs.slice(0, n).map((src, i) => {
         const z = sizeOf(src);
         const ar = z && z[0] && z[1] ? z[0] / z[1] : '';
         const dim = z && z[0] ? ` width="${z[0]}" height="${z[1]}"` : '';
         const w = [240, 210, 190][i] || 200;
-        return `<span class="card c${i}" data-i="${i}" style="width:${w}px;${ar ? 'aspect-ratio:' + ar + ';--ar:' + ar + ';' : ''}"><img src="${esc(thumb(src))}" alt=""${dim} decoding="async" loading="${load}" draggable="false"></span>`;
+        return `<span class="card c${i}" data-i="${i}" style="width:${w}px;${ar ? 'aspect-ratio:' + ar + ';--ar:' + ar + ';' : ''}"><img src="${esc(thumb(src))}" alt=""${dim} decoding="async" loading="eager" draggable="false"></span>`;
       }).join('');
       const label = imgs.length > 1 ? `View ${imgs.length} ${name || 'example'} photos full screen` : `View the ${name || 'example'} photo full screen`;
       return `<button class="tier-open" type="button" aria-label="${esc(label)}"><span class="stack ${imgs.length > 1 ? 'multi n' + n : 'n1'}">${cards}</span></button>`;
@@ -1050,7 +1050,7 @@
     function render(t) {
       list = t.map(x => ({ ...x, images: tierImages(x) })); box.hidden = !list.length; $('#commWhat').hidden = !list.length;
       stage.innerHTML = list.map((t, k) => `<article class="tier${t.images.length ? '' : ' no-photos'}" data-k="${k}" role="group" aria-roledescription="slide" aria-label="${k + 1} of ${list.length}: ${esc(t.name || '')}" aria-hidden="true">
-        <div class="tier-media">${t.images.length ? stackButton(t.images, t.name, k === 0) : ''}</div>
+        <div class="tier-media">${t.images.length ? stackButton(t.images, t.name) : ''}</div>
         <div class="tier-text">
           <h3 class="tier-name">${letters(t.name)}</h3>
           ${t.description ? `<p class="tier-desc">${esc(t.description)}</p>` : ''}
@@ -1072,18 +1072,96 @@
       dots.innerHTML = list.length > 1 ? list.map((t, k) => `<button type="button" class="t-dot" data-k="${k}" aria-label="Show ${esc(t.name || 'tier ' + (k + 1))}"><i></i></button>`).join('') : '';
       $('#tiersCtrl').hidden = list.length < 2;
       cur = 0; show(0, 0, true);
+      warmSlides();
       if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
+    }
+    // One leaving slide at a time. The timeout covers a transitionend that never arrives.
+    let leaveStop = null, showGen = 0, queued = -1, lockedW = 0;
+    function armLeave(el) {
+      if (leaveStop) leaveStop(false);
+      let done = false;
+      const open = el.querySelector('.tier-open') || el;
+      const finish = (apply) => {
+        if (done) return;
+        done = true;
+        open.removeEventListener('transitionend', onEnd);
+        clearTimeout(timer);
+        if (leaveStop === finish) leaveStop = null;
+        if (apply && el.classList.contains('leave') && !el.classList.contains('on')) el.classList.remove('leave', 'back');
+      };
+      const onEnd = (e) => {
+        if (e.target !== open) return;
+        if (e.propertyName !== 'opacity' && e.propertyName !== 'transform') return;
+        finish(true);
+      };
+      open.addEventListener('transitionend', onEnd);
+      const timer = setTimeout(() => finish(true), 450);
+      leaveStop = finish;
+    }
+    const decodeSoon = (imgs, ms) => {
+      const wait = imgs.map(im => im.decode ? im.decode().catch(() => {}) : Promise.resolve());
+      return Promise.race([Promise.all(wait), new Promise(r => setTimeout(r, ms))]);
+    };
+    function warmSlides() {
+      const imgs = [...stage.querySelectorAll('.stack img')];
+      decodeSoon(imgs, 800).then(() => { if (stage.isConnected) lockHeight(true); });
+    }
+    // Floor the stage at the tallest slide. Address-bar resize does not change the width, so it does not remeasure.
+    function lockHeight(force) {
+      const w = Math.round(stage.getBoundingClientRect().width);
+      if (!w || (!force && w === lockedW)) return;
+      lockedW = w;
+      const els = [...stage.children];
+      if (!els.length) return;
+      stage.style.minHeight = '0px';
+      els.forEach(el => {
+        el.style.position = 'relative';
+        el.style.visibility = 'hidden';
+        el.style.height = 'auto';
+        el.style.gridArea = 'auto';
+      });
+      let max = 0;
+      els.forEach(el => { max = Math.max(max, el.offsetHeight); });
+      els.forEach(el => { el.style.position = ''; el.style.visibility = ''; el.style.height = ''; el.style.gridArea = ''; });
+      stage.style.minHeight = Math.ceil(max) + 'px';
     }
     function show(k, dir = 1, first = false, instant = false) {
       if (!list.length) return; k = ((k % list.length) + list.length) % list.length;
       const els = [...stage.children], prev = els[cur], next = els[k];
-      if (!first && k === cur) return;
-      els.forEach(e => e.classList.remove('leave', 'back'));
-      if (prev && prev !== next) { prev.classList.remove('on'); prev.classList.add('leave'); prev.classList.toggle('back', dir < 0); prev.setAttribute('aria-hidden', 'true'); }
-      next.classList.toggle('back', dir < 0); if (instant) { stage.classList.add('instant'); requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('instant'))); }
-      void next.offsetWidth; next.classList.add('on'); next.setAttribute('aria-hidden', 'false');
-      cur = k; elapsed = 0;
-      dots.querySelectorAll('.t-dot').forEach((d, i) => { d.classList.toggle('on', i === k); d.setAttribute('aria-current', i === k ? 'true' : 'false'); d.style.setProperty('--p', 0); });
+      if (!next) return;
+      if (!first && k === cur && next.classList.contains('on') && !next.classList.contains('leave')) return;
+      if (queued === k) return;
+      const token = ++showGen;
+      queued = k;
+      elapsed = 0;
+      const commit = () => {
+        if (token !== showGen) return;
+        queued = -1;
+        if (leaveStop) leaveStop(false);
+        els.forEach(el => {
+          if (el !== next) el.classList.remove('on');
+          if (el !== prev || prev === next) el.classList.remove('leave', 'back');
+        });
+        if (prev && prev !== next) {
+          prev.classList.remove('on');
+          prev.classList.add('leave');
+          prev.classList.toggle('back', dir < 0);
+          prev.setAttribute('aria-hidden', 'true');
+          if (instant) prev.classList.remove('leave', 'back');
+          else armLeave(prev);
+        }
+        next.classList.remove('leave');
+        next.classList.toggle('back', dir < 0);
+        if (instant) { stage.classList.add('instant'); requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('instant'))); }
+        void next.offsetWidth;
+        next.classList.add('on');
+        next.setAttribute('aria-hidden', 'false');
+        cur = k; elapsed = 0;
+        dots.querySelectorAll('.t-dot').forEach((d, i) => { d.classList.toggle('on', i === k); d.setAttribute('aria-current', i === k ? 'true' : 'false'); d.style.setProperty('--p', 0); });
+      };
+      const imgs = [...next.querySelectorAll('img')];
+      if (instant || imgs.every(im => im.complete)) { commit(); return; }
+      decodeSoon(imgs, 400).then(commit);
     }
     const paused = () => reduce || hover || focus || touchHold || hidden || list.length < 2 || !lb.hidden;
     function tick(t) {
@@ -1115,6 +1193,7 @@
     stage.addEventListener('pointerdown', e => { swiped = false; if (e.pointerType !== 'touch') px = e.clientX; });
     stage.addEventListener('pointerup', e => { if (px != null && Math.abs(e.clientX - px) > 60) { swiped = true; go(e.clientX < px ? 1 : -1); } px = null; });
     // tapping the stack opens only this tier's photos (original files). The slideshow stays on this tier and stays paused while the viewer is open.
+    addEventListener('resize', () => lockHeight(false), { passive: true });
     stage.addEventListener('click', e => {
       const b = e.target.closest('.tier-open'); if (!b || swiped) return;
       const article = b.closest('.tier'), tier = list[+article.dataset.k], imgs = tier?.images || [];
