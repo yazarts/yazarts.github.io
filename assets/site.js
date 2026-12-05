@@ -68,7 +68,7 @@
   $('#menuBtn').addEventListener('click', () => { const o = nav.classList.toggle('menu-open'); $('#menuBtn').setAttribute('aria-expanded', o); });
   document.querySelectorAll('#menu a').forEach(a => a.addEventListener('click', () => { nav.classList.remove('menu-open'); $('#menuBtn').setAttribute('aria-expanded', false); }));
   const secIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) document.querySelectorAll('#menu a').forEach(a => a.classList.toggle('active', a.dataset.nav === e.target.id)); }), { rootMargin: '-45% 0px -50% 0px' });
-  ['home', 'portfolio', 'commissions', 'albums', 'contact'].forEach(id => { const el = document.getElementById(id); if (el) secIO.observe(el); });
+  ['home', 'portfolio', 'commissions', 'contact'].forEach(id => { const el = document.getElementById(id); if (el) secIO.observe(el); });
   function fitNav() {
     const inner = document.querySelector('.nav-inner');
     if (!inner || matchMedia('(max-width: 720px)').matches) { nav.classList.remove('nav-compact', 'icons-in-menu'); return; }
@@ -98,7 +98,7 @@
   addEventListener('offline', showOfflineNote);
   addEventListener('online', hideOfflineNote);
 
-  // page scroll lock shared by the album sheet, the "See more" panel, the viewer and the contact form.
+  // page scroll lock shared by the "See more" panel, the viewer and the contact form.
   // The scroller is the document element. Hiding overflow only on body leaves the html scrollbar up,
   // and padding the body then shifts centered content left by half that bar.
   let locks = 0;
@@ -585,12 +585,8 @@
       const step = (t) => { const k = Math.min(1, (t - t0) / ms); try { bg.volume = from + (to - from) * k; } catch { } if (k < 1) fadeRaf = requestAnimationFrame(step); else then?.(); };
       fadeRaf = requestAnimationFrame(step);
     }
-    const albumEl = $('#albumAudio');
-    let albumSrc = '', albumToken = 0;
     const playing = () => bg.src && !bg.paused;
-    const albumOn = () => !!(albumEl && albumSrc && !albumEl.paused);
-    function ui() { const p = playing() || albumOn(); btn.classList.toggle('playing', p); btn.setAttribute('aria-pressed', p); btn.setAttribute('aria-label', p ? 'Mute background music' : 'Play background music'); }
-    function pauseAlbum() { if (albumEl) albumEl.pause(); }
+    function ui() { const p = playing(); btn.classList.toggle('playing', p); btn.setAttribute('aria-pressed', p); btn.setAttribute('aria-label', p ? 'Mute background music' : 'Play background music'); }
     function start() { if (!bg.getAttribute('src')) return Promise.reject(new Error('none')); bg.volume = 0; return (bg.play() || Promise.resolve()).then(() => { fade(VOL, 900); ui(); }); }
     function stop() { if (!bg.paused) fade(0, 450, () => { bg.pause(); ui(); }); }
     // iOS only starts audio inside a real tap, click or key press. Scrolling is not a gesture it accepts.
@@ -600,7 +596,7 @@
       const go = (e) => {
         if (e.target?.closest?.('#musicBtn')) return;      // the music button handles its own click
         gestureEvents.forEach(t => removeEventListener(t, go, true)); waiting = false;
-        if (on && !playing() && !albumSrc) start().catch(() => { });
+        if (on && !playing()) start().catch(() => { });
       };
       gestureEvents.forEach(t => addEventListener(t, go, true));
     }
@@ -612,38 +608,9 @@
       start().catch(() => { });
       waitForGesture();
     }
-    function playAlbum() {
-      if (!albumEl || !albumSrc || !on) return Promise.resolve();
-      albumEl.controls = false; albumEl.removeAttribute('controls'); albumEl.setAttribute('controlsList', 'nodownload');
-      albumEl.loop = true; albumEl.volume = VOL;
-      if (albumEl.getAttribute('src') !== albumSrc) albumEl.src = albumSrc;
-      return (albumEl.play() || Promise.resolve()).then(() => ui());
-    }
-    function setAlbum(src) {
-      const token = ++albumToken;
-      const nextSrc = src || '';
-      const had = albumSrc;
-      albumSrc = nextSrc;
-      if (!albumSrc) {
-        pauseAlbum();
-        if (albumEl) albumEl.removeAttribute('src');
-        ui();
-        if (had && on && bg.getAttribute('src')) start().catch(() => { });
-        return;
-      }
-      if (!on) { ui(); return; }
-      const go = () => { if (token !== albumToken || !albumSrc || !on) return; playAlbum().catch(() => { }); };
-      if (!bg.paused) fade(0, 400, () => { bg.pause(); go(); });
-      else go();
-    }
-    btn.addEventListener('click', () => {
-      if (playing() || albumOn()) { on = false; stop(); pauseAlbum(); }
-      else { on = true; if (albumSrc) playAlbum().catch(() => { }); else start().catch(() => { }); }
-      store.set('yaz.sound', on); ui();
-    });
+    btn.addEventListener('click', () => { if (playing()) { on = false; stop(); } else { on = true; start().catch(() => { }); } store.set('yaz.sound', on); ui(); });
     ['play', 'pause', 'ended'].forEach(t => bg.addEventListener(t, ui));
-    if (albumEl) ['play', 'pause', 'ended'].forEach(t => albumEl.addEventListener(t, ui));
-    return { setBg, setAlbum, wants: () => on };
+    return { setBg };
   })();
 
   // ---------- viewer: full-screen artwork only; shared-element open/close, swipe carousel, pinch/double-tap zoom ----------
@@ -1051,8 +1018,8 @@
     json('content/welcome.json').catch(() => ({})), json('content/portfolio.json').catch(() => ({ artworks: [] })),
     json('content/commissions.json').catch(() => ({ tiers: [] })), json('content/contact.json').catch(() => ({ links: [] })),
     json('content/site.json').catch(() => ({})), json('content/thumbs.json').catch(() => ({})),
-    json('content/dzi.json').catch(() => ({})), json('content/albums.json').catch(() => ({})),
-  ]).then(([w, g, C, K, s, T, D, A]) => {
+    json('content/dzi.json').catch(() => ({})),
+  ]).then(([w, g, C, K, s, T, D]) => {
     T = T && typeof T === 'object' ? T : {};
     if (T.thumbs || T.sizes) { thumbs = T.thumbs || {}; sizes = T.sizes || {}; } else thumbs = T;
     dziMap = D && typeof D === 'object' ? D : {};
@@ -1070,160 +1037,8 @@
     else quoteEl.hidden = true;
     tiers = (C.tiers || []).filter(t => t && (t.name || tierImages(t).length)); tierShow.render(tiers);
     contact.set(K);
-    albums.set(A);
     sound.setBg(s.music ? asset(s.music) : '');
   });
-
-  // ---------- albums: square covers, a sheet of the pictures, cover-coloured ground ----------
-  const albums = (() => {
-    const sec = $('#albums'), grid = $('#albumGrid'), nav = $('#albumsNav');
-    const sheet = $('#albumSheet'), dim = $('#albumDim'), panel = sheet?.querySelector('.album-panel');
-    const mark = $('#albumMark'), nameEl = $('#albumViewName'), blurb = $('#albumBlurb');
-    const scroller = $('#albumScroll'), track = $('#albumTrack');
-    let items = [], current = null, tint = null, layW = 0;
-    const sample = (img) => {
-      if (!img || !img.naturalWidth) return null;
-      try {
-        const c = document.createElement('canvas'); c.width = c.height = 36;
-        const x = c.getContext('2d', { willReadFrequently: true });
-        x.drawImage(img, 0, 0, 36, 36);
-        const d = x.getImageData(0, 0, 36, 36).data;
-        let R = 0, G = 0, B = 0, T = 0;
-        for (let i = 0; i < d.length; i += 4) {
-          const r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-          const sat = mx ? (mx - mn) / mx : 0, l = (mx + mn) / 510;
-          const w = (0.04 + sat * sat) * (l > 0.06 && l < 0.96 ? 1 : 0.15);
-          R += r * w; G += g * w; B += b * w; T += w;
-        }
-        if (!T) return null;
-        const r = R / T / 255, g = G / T / 255, b = B / T / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), dl = mx - mn;
-        let h = 0; if (dl) h = mx === r ? ((g - b) / dl) % 6 : mx === g ? (b - r) / dl + 2 : (r - g) / dl + 4;
-        const L = (mx + mn) / 2, S = dl ? dl / (1 - Math.abs(2 * L - 1)) : 0;
-        return { h: Math.round((h * 60 + 360) % 360), s: Math.min(0.62, S * 1.1 + 0.04) };
-      } catch { return null; }
-    };
-    const paint = () => {
-      const s = tint ? Math.round(tint.s * 100) : 18;
-      const bg = tint ? `hsl(${tint.h} ${s}% 11%)` : '#101a2a';
-      if (panel) panel.style.background = `linear-gradient(165deg, ${bg}, #0c1420 78%)`;
-    };
-    const seenAr = new Map();
-    function layout() {
-      if (!current || !track) return;
-      const works = current.artworks;
-      const gap = innerWidth < 720 ? 6 : 9;
-      const rows = works.length > 2 ? 2 : 1;
-      const H = track.clientHeight || 420;
-      const rowH = (H - gap * (rows - 1)) / rows;
-      const lanes = Array(rows).fill(0);
-      track.innerHTML = works.map((a, i) => {
-        const z = sizeOf(a.image);
-        const ar = (z && z[0] && z[1] ? z[0] / z[1] : 0) || seenAr.get(a.image) || 1;
-        const w = Math.max(72, rowH * (Number.isFinite(ar) && ar > 0 ? ar : 1));
-        const lane = lanes.indexOf(Math.min(...lanes));
-        const x = lanes[lane], y = lane * (rowH + gap);
-        lanes[lane] += w + gap;
-        const dim = z && z[0] ? ` width="${z[0]}" height="${z[1]}"` : '';
-        const label = [a.title, a.description].filter(Boolean).join('. ') || `Artwork ${i + 1}`;
-        return `<button class="tile album-tile" type="button" data-i="${i}" style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${rowH}px" aria-label="${esc(label)}"><img src="${esc(thumb(a.image))}" alt=""${dim} style="aspect-ratio:${ar}" draggable="false" decoding="async"></button>`;
-      }).join('');
-      track.style.width = Math.max(0, ...lanes) + 'px';
-      shieldArt(track);
-      let refit = false;
-      track.querySelectorAll('img').forEach(im => {
-        const apply = () => {
-          im.classList.add('ok');
-          const src = works[+im.closest('[data-i]').dataset.i]?.image;
-          if (!src || !im.naturalWidth || sizeOf(src)) return;
-          const ar = im.naturalWidth / im.naturalHeight;
-          if (seenAr.get(src) === ar) return;
-          seenAr.set(src, ar);
-          if (!refit) { refit = true; queueMicrotask(() => layout()); }
-        };
-        if (im.complete && im.naturalWidth) apply(); else im.addEventListener('load', apply, { once: true });
-      });
-    }
-    function layoutWidth() {
-      const w = Math.round(scroller?.clientWidth || 0);
-      if (!w || w === layW) return;
-      layW = w;
-      layout();
-    }
-    function openAlbum(album, from) {
-      current = album;
-      nameEl.textContent = album.name || 'Album';
-      if (album.description) { blurb.hidden = false; blurb.textContent = album.description; }
-      else { blurb.hidden = true; blurb.textContent = ''; }
-      mark.src = asset(album.cover || album.artworks[0].image);
-      mark.alt = '';
-      tint = null; paint();
-      const read = () => {
-        tint = sample(mark) || tint; paint();
-        if (!lb.hidden && ctx.album) { ctx.tint = tint; setTint(idx); }
-      };
-      if (mark.complete && mark.naturalWidth) read(); else mark.addEventListener('load', read, { once: true });
-      layW = 0;
-      sheet.hidden = false;
-      lockScroll(1);
-      requestAnimationFrame(() => { sheet.classList.add('is-shown'); layoutWidth(); });
-      sound.setAlbum(album.music || '');
-      sheet._from = from || document.activeElement;
-      $('#albumX').focus({ preventScroll: true });
-    }
-    function closeAlbum() {
-      if (!sheet || sheet.hidden) return;
-      sheet.classList.remove('is-shown');
-      sound.setAlbum('');
-      setTimeout(() => {
-        sheet.hidden = true;
-        lockScroll(-1);
-        current = null;
-        sheet._from?.focus?.({ preventScroll: true });
-      }, reduce ? 0 : 380);
-    }
-    function set(data) {
-      data = data && typeof data === 'object' ? data : {};
-      const show = data.show !== false;
-      const list = (Array.isArray(data.albums) ? data.albums : []).map(a => {
-        const artworks = (Array.isArray(a?.artworks) ? a.artworks : []).filter(w => w && w.image).map(w => ({
-          image: w.image, title: String(w.title || '').trim(), description: String(w.description || '').trim(),
-        }));
-        const cover = a?.cover || artworks[0]?.image || '';
-        return { name: String(a?.name || '').trim(), cover, description: String(a?.description || '').trim(), music: String(a?.music || '').trim(), artworks };
-      }).filter(a => a.cover || a.artworks.length);
-      items = show ? list : [];
-      const on = items.length > 0;
-      sec.hidden = !on;
-      if (nav) nav.hidden = !on;
-      if (data.title) $('#albumsTitle').textContent = String(data.title).trim() || 'Albums';
-      else $('#albumsTitle').textContent = 'Albums';
-      grid.innerHTML = items.map((a, i) => `<li><button type="button" class="album-pick" data-i="${i}" aria-label="${esc(a.name || 'Album')}">
-        <span class="album-face"><img src="${esc(thumb(a.cover || a.artworks[0].image))}" alt="" draggable="false" decoding="async"></span>
-        <span class="album-name">${esc(a.name || 'Album')}</span></button></li>`).join('');
-      shieldArt(grid);
-      fitNav();
-    }
-    grid?.addEventListener('click', e => {
-      const b = e.target.closest('.album-pick');
-      if (!b) return;
-      openAlbum(items[+b.dataset.i], b);
-    });
-    track?.addEventListener('click', e => {
-      const t = e.target.closest('.album-tile');
-      if (!t || !current) return;
-      open(+t.dataset.i, { list: current.artworks, grid: track, tint, album: true });
-    });
-    $('#albumX')?.addEventListener('click', closeAlbum);
-    dim?.addEventListener('click', closeAlbum);
-    addEventListener('keydown', e => {
-      if (e.key !== 'Escape' || !sheet || sheet.hidden || sheet.classList.contains('is-shown') === false) return;
-      if (!lb.hidden) return;
-      e.preventDefault();
-      closeAlbum();
-    });
-    addEventListener('resize', () => { if (sheet && !sheet.hidden) layoutWidth(); });
-    return { set };
-  })();
 
   // ---------- commissions: auto-advancing slideshow of tiers ----------
   // Every 5 s the next tier comes in. Several photos sit in an offset stack (one photo is just the photo; none leaves the text).

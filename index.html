@@ -50,7 +50,6 @@
       <a href="#home" data-nav="home">Home</a>
       <a href="#portfolio" data-nav="portfolio">Portfolio</a>
       <a href="#commissions" data-nav="commissions">Commissions</a>
-      <a href="#albums" data-nav="albums" id="albumsNav" hidden>Albums</a>
       <a href="#contact" data-nav="contact">Contact</a>
     </nav>
   </div>
@@ -131,11 +130,6 @@
       </div>
     </div>
   </section>
-
-  <section class="section" id="albums" hidden>
-    <div class="section-head"><h2 id="albumsTitle">Albums</h2></div>
-    <ul class="album-grid" id="albumGrid"></ul>
-  </section>
 </main>
 
 <footer class="foot">
@@ -186,24 +180,6 @@
 </div>
 
 <audio id="bgAudio" loop preload="none" controlsList="nodownload" disableremoteplayback></audio>
-<audio id="albumAudio" loop preload="none" controlsList="nodownload" disableremoteplayback></audio>
-
-<div class="album-sheet" id="albumSheet" hidden>
-  <div class="album-dim" id="albumDim"></div>
-  <div class="album-panel" role="dialog" aria-modal="true" aria-labelledby="albumViewName">
-    <button type="button" class="album-x" id="albumX" aria-label="Close album">×</button>
-    <div class="album-head">
-      <span class="album-markbox"><img class="album-mark" id="albumMark" alt="" draggable="false"></span>
-      <div class="album-head-text">
-        <h2 id="albumViewName">Albums</h2>
-        <p class="album-blurb" id="albumBlurb" hidden></p>
-      </div>
-    </div>
-    <div class="album-scroll" id="albumScroll" tabindex="0">
-      <div class="album-track" id="albumTrack"></div>
-    </div>
-  </div>
-</div>
 
 <noscript><p style="text-align:center;padding:2rem">Please enable JavaScript to view the portfolio.</p></noscript>
 <script src="assets/effects.js" defer></script>
