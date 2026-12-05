@@ -98,17 +98,25 @@
   addEventListener('offline', showOfflineNote);
   addEventListener('online', hideOfflineNote);
 
-  // page scroll lock shared by the "See more" panel and the viewer
+  // page scroll lock shared by the album sheet, the "See more" panel, the viewer and the contact form
   let locks = 0;
   function lockScroll(d) {
     const was = locks; locks = Math.max(0, locks + d);
+    const navEl = document.getElementById('nav');
     if (!was && locks) {
-      document.body.style.overflow = 'hidden';
+      // Measure while the scrollbar is still there, then hide it and pad by that same amount in one go.
       // Only a real desktop scrollbar. On iPad, innerWidth and clientWidth disagree during rotation and a large padding pushes the page sideways.
       const sb = innerWidth - document.documentElement.clientWidth;
-      document.body.style.paddingRight = sb > 0 && sb < 24 ? sb + 'px' : '';
+      const pad = sb > 0 && sb < 24 ? sb + 'px' : '';
+      document.body.style.paddingRight = pad;
+      if (navEl) navEl.style.paddingRight = pad;
+      document.body.style.overflow = 'hidden';
     }
-    if (was && !locks) { document.body.style.overflow = ''; document.body.style.paddingRight = ''; }
+    if (was && !locks) {
+      document.body.style.overflow = '';
+      document.body.style.paddingRight = '';
+      if (navEl) navEl.style.paddingRight = '';
+    }
   }
   // iPad Safari can leave the visual viewport scrolled sideways after a rotation when any
   // element was wider than the screen (the old horizontal portfolio track did this).
