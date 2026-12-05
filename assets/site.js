@@ -98,22 +98,27 @@
   addEventListener('offline', showOfflineNote);
   addEventListener('online', hideOfflineNote);
 
-  // page scroll lock shared by the album sheet, the "See more" panel, the viewer and the contact form
+  // page scroll lock shared by the album sheet, the "See more" panel, the viewer and the contact form.
+  // The scroller is the document element. Hiding overflow only on body leaves the html scrollbar up,
+  // and padding the body then shifts centered content left by half that bar.
   let locks = 0;
   function lockScroll(d) {
     const was = locks; locks = Math.max(0, locks + d);
+    const root = document.documentElement;
     const navEl = document.getElementById('nav');
     if (!was && locks) {
-      // Measure while the scrollbar is still there, then hide it and pad by that same amount in one go.
-      // Only a real desktop scrollbar. On iPad, innerWidth and clientWidth disagree during rotation and a large padding pushes the page sideways.
-      const sb = innerWidth - document.documentElement.clientWidth;
+      // Measure while the scrollbar is still visible. Only a real desktop bar. On iPad, innerWidth and clientWidth can disagree during rotation, and a large pad shoves the page sideways.
+      const sb = window.innerWidth - root.clientWidth;
       const pad = sb > 0 && sb < 24 ? sb + 'px' : '';
-      document.body.style.paddingRight = pad;
-      if (navEl) navEl.style.paddingRight = pad;
+      root.style.overflow = 'hidden';
       document.body.style.overflow = 'hidden';
+      root.style.paddingRight = pad;
+      if (navEl) navEl.style.paddingRight = pad;
     }
     if (was && !locks) {
+      root.style.overflow = '';
       document.body.style.overflow = '';
+      root.style.paddingRight = '';
       document.body.style.paddingRight = '';
       if (navEl) navEl.style.paddingRight = '';
     }
