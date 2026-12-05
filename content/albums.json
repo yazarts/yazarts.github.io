@@ -1,0 +1,29 @@
+{
+  "show": true,
+  "title": "Albums",
+  "albums": [
+    {
+      "name": "Example album",
+      "cover": "/images/artworks/img-1789.jpeg",
+      "description": "",
+      "music": "",
+      "artworks": [
+        {
+          "image": "/images/artworks/img-1789.jpeg",
+          "title": "",
+          "description": ""
+        },
+        {
+          "image": "/images/artworks/img-1753.jpeg",
+          "title": "",
+          "description": ""
+        },
+        {
+          "image": "/images/artworks/img1746.jpeg",
+          "title": "",
+          "description": ""
+        }
+      ]
+    }
+  ]
+}

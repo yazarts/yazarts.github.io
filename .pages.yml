@@ -295,6 +295,78 @@ content:
             description: Text on the send button.
             type: string
 
+  - name: albums
+    label: Albums
+    type: file
+    path: content/albums.json
+    format: json
+    fields:
+      - name: show
+        label: Show
+        description: On shows the Albums section and its menu link. Off hides both. An empty list hides them too.
+        type: boolean
+        default: true
+      - name: title
+        label: Section title
+        description: Heading above the covers. Leave empty to use Albums.
+        type: string
+      - name: albums
+        label: Albums
+        description: Each album is a set of artworks with a square cover. Drag to reorder. Add or remove albums here.
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{index}. {name}"
+        fields:
+          - name: name
+            label: Name
+            type: string
+            required: true
+          - name: cover
+            label: Cover
+            description: Shown as a square. The picture is stored as uploaded.
+            type: image
+            options:
+              media: images
+              path: images/albums
+          - name: description
+            label: Description
+            description: Optional line under the album name. Leave empty to hide it.
+            type: text
+          - name: music
+            label: Music
+            description: Optional. Plays while this album is open, and the site music waits. Remove the file for no music.
+            type: file
+            options:
+              media: music
+              extensions: [mp3, m4a, ogg, wav]
+          - name: artworks
+            label: Artworks
+            description: The pictures inside the album, in order. Drag to reorder. Each picture keeps its own shape.
+            type: object
+            list:
+              collapsible:
+                collapsed: true
+                summary: "{index}. Artwork"
+            fields:
+              - name: image
+                label: Image
+                description: Stored as uploaded.
+                type: image
+                required: true
+                options:
+                  media: images
+                  path: images/albums
+              - name: title
+                label: Title
+                description: Optional. Leave empty to hide it.
+                type: string
+              - name: description
+                label: Description
+                description: Optional. Leave empty to hide it.
+                type: text
+
   - name: site
     label: Site settings
     type: file
